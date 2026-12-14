@@ -4,14 +4,19 @@ import {
   propagation,
   trace,
   type Attributes,
-  type AttributeValue,
+  type AnyValue,
   type Exception,
   type Span,
 } from '@opentelemetry/api';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
+import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks';
+import {
+  CompositePropagator,
+  W3CBaggagePropagator,
+  W3CTraceContextPropagator,
+} from '@opentelemetry/core';
 import { resourceFromAttributes } from '@opentelemetry/resources';
-import { BatchSpanProcessor, type SpanExporter } from '@opentelemetry/sdk-trace-base';
-import { NodeTracerProvider } from '@opentelemetry/sdk-trace-node';
+import { BatchSpanProcessor, TracerProvider, type SpanExporter } from '@opentelemetry/sdk-trace';
 import { errorMessage } from '../shared/errors';
 import type { LogFields, Tracer } from '../shared/telemetry';
 import { UNSERIALIZABLE, createRedactor, type Redactor } from './redact';
@@ -75,7 +80,8 @@ function serialise(value: unknown): string | undefined {
   }
 }
 
-function toAttributeValue(value: unknown): AttributeValue | undefined {
+/** Undefined means: leave the attribute out. AnyValue is `unknown` since API 1.10. */
+function toAttributeValue(value: unknown): AnyValue {
   if (value === undefined || value === null) return undefined;
   if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
     return value;
@@ -126,6 +132,20 @@ function flushWithin(flush: Promise<void>, timeoutMs: number): Promise<void> {
   });
 }
 
+/**
+ * What NodeTracerProvider.register() did before SDK 3: async context for active spans, W3C trace
+ * context and baggage propagation, and the global provider.
+ */
+function register(provider: TracerProvider): void {
+  context.setGlobalContextManager(new AsyncLocalStorageContextManager().enable());
+  propagation.setGlobalPropagator(
+    new CompositePropagator({
+      propagators: [new W3CTraceContextPropagator(), new W3CBaggagePropagator()],
+    }),
+  );
+  trace.setGlobalTracerProvider(provider);
+}
+
 function createActiveTracer(options: TracerOptions & { endpoint: string }): TracingHandle {
   if (tracerIsActive) {
     throw new Error('A tracer is already active: await its shutdown() before creating another');
@@ -134,13 +154,13 @@ function createActiveTracer(options: TracerOptions & { endpoint: string }): Trac
   const timeoutMs = options.shutdownTimeoutMs ?? DEFAULT_SHUTDOWN_TIMEOUT_MS;
   const exporter =
     options.exporter ?? new OTLPTraceExporter({ url: options.endpoint, timeoutMillis: timeoutMs });
-  const provider = new NodeTracerProvider({
+  const provider = new TracerProvider({
     resource: resourceFromAttributes({
       'service.name': options.serviceName ?? DEFAULT_SERVICE_NAME,
     }),
-    spanProcessors: [new BatchSpanProcessor(exporter)],
+    spanProcessors: [new BatchSpanProcessor({ exporter })],
   });
-  provider.register();
+  register(provider);
   tracerIsActive = true;
   const tracer = provider.getTracer(TRACER_NAME);
 
