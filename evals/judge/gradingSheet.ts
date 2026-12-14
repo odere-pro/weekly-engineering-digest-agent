@@ -49,11 +49,11 @@ export const GradingSheetSchema = z
     picks: z.array(PickSchema).default([]),
   })
   .refine((sheet) => !hasDuplicates(sheet.digests.map((digest) => digest.id)), {
-    message: 'digest ids must be unique',
+    error: 'digest ids must be unique',
     path: ['digests'],
   })
   .refine((sheet) => !hasDuplicates(sheet.picks.map((pick) => pick.week)), {
-    message: 'there can be only one pick per week',
+    error: 'there can be only one pick per week',
     path: ['picks'],
   });
 export type GradingSheet = z.infer<typeof GradingSheetSchema>;

@@ -219,7 +219,7 @@ describe('redactedError', () => {
       expect(first.name).toBe('Error');
       const second = first.cause as Error;
       expect(second.message).toBe('socket to [redacted] reset');
-      expect((second as DeliveryError).code).toBe('ECONNRESET');
+      expect(second).toHaveProperty('code', 'ECONNRESET');
       expect(second.cause).toBeUndefined();
       expect(chainText(error)).not.toContain(SECRET);
     });

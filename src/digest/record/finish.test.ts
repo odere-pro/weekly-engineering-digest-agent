@@ -6,7 +6,7 @@ import { winnerMessage } from '../ending/shipping/digestMessage';
 import { ExitCode } from '../../domain/schemas';
 import { DigestError } from '../../shared/errors';
 import { makeRunRecord } from '../../../test/builders';
-import type { CapturingDelivery } from '../../../test/fakes';
+import { capturing } from '../../../test/fakes';
 import {
   WEEK,
   WRITER_A,
@@ -29,7 +29,7 @@ const sentOutcome: ChainOutcome = {
   }),
 };
 const notesOf = (deliveries: readonly unknown[]) =>
-  (deliveries as CapturingDelivery[]).map((delivery) => delivery.failures);
+  capturing(deliveries).map((delivery) => delivery.failures);
 
 describe('finish', () => {
   it('saves the record of a run that was sent, and returns it with the digest and its message', async () => {

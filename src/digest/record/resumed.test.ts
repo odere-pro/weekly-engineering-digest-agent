@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { resumed } from './resumed';
 import { ExitCode } from '../../domain/schemas';
 import { makeRunRecord } from '../../../test/builders';
-import type { CapturingDelivery } from '../../../test/fakes';
+import { capturing } from '../../../test/fakes';
 import { WEEK, contextFor } from '../__fixtures__/stageKit';
 
 const URLS = ['https://example.com/runner-1', 'https://example.com/runner-2'];
@@ -38,6 +38,6 @@ describe('resumed', () => {
     expect(result.record).toMatchObject({ status: 'failed', deliveredTo: ['markdown'] });
     expect(result.exitCode).toBe(ExitCode.Failed);
     expect(result.markdown).toBeUndefined();
-    expect((h.deliveries as CapturingDelivery[]).map((d) => d.digests.length)).toEqual([0, 0]);
+    expect(capturing(h.deliveries).map((d) => d.digests.length)).toEqual([0, 0]);
   });
 });

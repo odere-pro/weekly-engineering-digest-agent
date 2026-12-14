@@ -12,13 +12,14 @@ import type { DecisionAnswer } from '../models/ModelProvider';
 import { DATA_OPEN } from '../shared/untrusted';
 import { makeConfig, makeItem } from '../../test/builders';
 import {
+  capturing,
   CapturingDelivery,
   FakeInputGuard,
   FakeModelProvider,
   FakeOutputGuard,
   FakeSourceFetcher,
-  MemoryRunStore,
   fixedClock,
+  MemoryRunStore,
   noopLogger,
   noopTracer,
 } from '../../test/fakes';
@@ -133,7 +134,7 @@ function setup(
   return {
     run: (options: RunOptions = { dryRun: true }) => runDigest(deps, options),
     outputGuards,
-    deliveries: deps.deliveries as CapturingDelivery[],
+    deliveries: capturing(deps.deliveries),
     draftsFile,
   };
 }

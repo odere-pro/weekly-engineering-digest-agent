@@ -1,4 +1,4 @@
-export { CapturingDelivery } from './CapturingDelivery';
+export { CapturingDelivery, capturing } from './CapturingDelivery';
 export { FakeInputGuard, FakeOutputGuard } from './FakeGuards';
 export { FakeModelProvider, yesNoAnswers } from './FakeModelProvider';
 export { FakeSourceFetcher } from './FakeSourceFetcher';
