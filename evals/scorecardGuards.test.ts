@@ -188,9 +188,19 @@ describe('scorecards written before the guard metrics', () => {
   it('parse, with the new metric marked as not recorded', async () => {
     const dir = join(import.meta.dirname, 'scorecards');
     const files = (await readdir(dir)).filter((name) => name.endsWith('.json'));
-    expect(files.length).toBeGreaterThan(0);
-    for (const file of files) {
-      const card = ScorecardSchema.parse(JSON.parse(await readFile(join(dir, file), 'utf8')));
+    const raws = await Promise.all(
+      files.map(async (file) => ({
+        file,
+        raw: JSON.parse(await readFile(join(dir, file), 'utf8')) as {
+          metrics: Record<string, unknown>;
+        },
+      })),
+    );
+    // A scorecard written after the guard metrics records its own guardRealBlocks entry.
+    const older = raws.filter(({ raw }) => !('guardRealBlocks' in raw.metrics));
+    expect(older.length).toBeGreaterThan(0);
+    for (const { file, raw } of older) {
+      const card = ScorecardSchema.parse(raw);
       expect(card.metrics.guardRealBlocks, file).toMatchObject({
         value: null,
         pass: null,
