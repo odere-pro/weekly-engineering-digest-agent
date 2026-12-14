@@ -130,12 +130,12 @@ const CredentialFreeSourceSchema = SourceSchema.refine(
     return username === '' && password === '';
   },
   {
-    message: 'the URL must not contain a username or password; keep secrets in .env',
+    error: 'the URL must not contain a username or password; keep secrets in .env',
     path: ['url'],
   },
 ).refine(({ id }) => !isReservedSourceId(id), {
   // A source's raw and formatted data share the day folder with the week's digest folder.
-  message: 'the id "digest" is reserved for the digest folder; choose another',
+  error: 'the id "digest" is reserved for the digest folder; choose another',
   path: ['id'],
 });
 
@@ -172,7 +172,7 @@ export const ConfigSchema = z
     models: ModelOverridesSchema.prefault({}),
   })
   .refine((config) => config.keepWeeks >= config.dedupeWeeks, {
-    message: 'keepWeeks must be at least dedupeWeeks: pruned weeks drop out of cross-week dedupe',
+    error: 'keepWeeks must be at least dedupeWeeks: pruned weeks drop out of cross-week dedupe',
     path: ['keepWeeks'],
   });
 export type Config = z.infer<typeof ConfigSchema>;

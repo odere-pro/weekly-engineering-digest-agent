@@ -26,3 +26,13 @@ export class CapturingDelivery implements Delivery {
     return Promise.resolve();
   }
 }
+
+/** The deliveries as CapturingDelivery, checked one by one instead of cast. */
+export function capturing(deliveries: readonly unknown[]): CapturingDelivery[] {
+  return deliveries.map((delivery) => {
+    if (!(delivery instanceof CapturingDelivery)) {
+      throw new TypeError('expected every delivery to be a CapturingDelivery');
+    }
+    return delivery;
+  });
+}

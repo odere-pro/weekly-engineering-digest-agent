@@ -4,7 +4,7 @@ import { PartialFailure } from '../chain/failures';
 import { FALLBACK_NOTE } from '../../render/layout';
 import { DigestError } from '../../shared/errors';
 import { makeRunRecord } from '../../../test/builders';
-import { CapturingDelivery } from '../../../test/fakes';
+import { capturing, CapturingDelivery } from '../../../test/fakes';
 import { isUnretriable } from '../ending/notes/unretriable';
 import {
   WEEK,
@@ -44,7 +44,7 @@ describe('deliver', () => {
 
     expect(next.deliveredTo).toEqual(['markdown', 'email']);
     expect(next.sentUrls).toEqual(winner.draft.digest.items.map((item) => item.url));
-    const [markdown, email] = h.deliveries as CapturingDelivery[];
+    const [markdown, email] = capturing(h.deliveries);
     expect(markdown?.digests).toHaveLength(1);
     expect(email?.digests).toEqual(markdown?.digests);
     expect(markdown?.digests[0]).toMatchObject({
@@ -65,7 +65,7 @@ describe('deliver', () => {
 
     await deliver(h.ctx, stateWith(), h.logger);
 
-    const [markdown] = h.deliveries as CapturingDelivery[];
+    const [markdown] = capturing(h.deliveries);
     expect(JSON.stringify(markdown?.digests[0]?.view)).toContain('clefPolicy');
   });
 
@@ -74,7 +74,7 @@ describe('deliver', () => {
 
     await deliver(h.ctx, stateWith({ fallback: true }), h.logger);
 
-    const [markdown] = h.deliveries as CapturingDelivery[];
+    const [markdown] = capturing(h.deliveries);
     expect(JSON.stringify(markdown?.digests[0]?.view)).toContain(FALLBACK_NOTE);
   });
 
@@ -132,7 +132,7 @@ describe('deliver when another run delivered the week while this one worked', ()
     expect(failure.step).toBe('deliver');
     expect(failure.message).toMatch(/^Run aborted before the deliver step: another run delivered/);
     expect(isUnretriable(failure.message)).toBe(true);
-    for (const delivery of h.deliveries as CapturingDelivery[]) {
+    for (const delivery of capturing(h.deliveries)) {
       expect(delivery.digests).toEqual([]);
     }
     expect(h.logs).toContainEqual(
@@ -147,7 +147,7 @@ describe('deliver when another run delivered the week while this one worked', ()
     const failure = await abort(h);
 
     expect(isUnretriable(failure.message)).toBe(true);
-    for (const delivery of h.deliveries as CapturingDelivery[]) {
+    for (const delivery of capturing(h.deliveries)) {
       expect(delivery.digests).toEqual([]);
     }
   });
@@ -195,7 +195,7 @@ describe('deliver when another run delivered the week while this one worked', ()
 
 describe('deliver when the run lost its lock', () => {
   const sentNothing = (h: ReturnType<typeof contextFor>): void => {
-    for (const delivery of h.deliveries as CapturingDelivery[]) {
+    for (const delivery of capturing(h.deliveries)) {
       expect(delivery.digests).toEqual([]);
     }
   };
@@ -232,7 +232,7 @@ describe('deliver saves its progress after each channel', () => {
 
   /** The week's record in the store at the moment `channel` is sent to. */
   const recordWhenSending = (h: ReturnType<typeof contextFor>, index: number) => {
-    const channel = (h.deliveries as CapturingDelivery[])[index];
+    const channel = capturing(h.deliveries)[index];
     if (!channel) throw new Error(`no channel ${String(index)}`);
     const seen: { record?: RunRecord } = {};
     const send = channel.sendDigest.bind(channel);

@@ -29,7 +29,7 @@ export const CalibrationSchema = z
         const before = points[i - 1];
         return before === undefined || (p.raw > before.raw && p.calibrated >= before.calibrated);
       }),
-    { message: 'points must rise in raw and never fall in calibrated' },
+    { error: 'points must rise in raw and never fall in calibrated' },
   );
 export type Calibration = z.infer<typeof CalibrationSchema>;
 
